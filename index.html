@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>💧 喝水小队</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 20px; background: #e3f2fd; }
+    h1 { text-align: center; color: #0288d1; }
+    .input-group { display: flex; margin: 20px 0; gap: 8px; }
+    input { flex: 1; padding: 12px; border: 1px solid #90caf9; border-radius: 8px; font-size: 16px; }
+    button { padding: 12px 20px; background: #0288d1; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 16px; background: white; margin: 10px 0; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; }
+    .count { font-weight: bold; color: #f57c00; font-size: 1.4em; }
+  </style>
+</head>
+<body>
+  <h1>💧 今日喝水榜</h1>
+
+  <div class="input-group">
+    <input type="text" id="username" placeholder="输入你的昵称（如：小明）" autocomplete="off">
+    <button onclick="drink()">+1 杯</button>
+  </div>
+
+  <ul id="leaderboard"></ul>
+
+  <script>
+    // 👇 本地开发时指向 localhost:3001
+    const API_BASE = 'http://localhost:3001';
+
+    async function drink() {
+      const input = document.getElementById('username');
+      const user = input.value.trim();
+      if (!user) return alert('请输入昵称');
+      
+      try {
+        const res = await fetch(`${API_BASE}/api/drink`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user })
+        });
+        const data = await res.json();
+        if (data.success) {
+          input.value = ''; // 清空输入框
+          loadLeaderboard();
+        } else {
+          alert('出错了：' + (data.error || '未知错误'));
+        }
+      } catch (e) {
+        alert('网络错误，请确认后端是否运行');
+        console.error(e);
+      }
+    }
+
+    async function loadLeaderboard() {
+      try {
+        const res = await fetch(`${API_BASE}/api/today`);
+        const data = await res.json();
+        const list = document.getElementById('leaderboard');
+        if (data.length === 0) {
+          list.innerHTML = '<li style="text-align:center;color:#999">今天还没人喝水哦～</li>';
+        } else {
+          list.innerHTML = data.map(item => 
+            `<li>${item.user}<span class="count">${item.total} 杯</span></li>`
+          ).join('');
+        }
+      } catch (e) {
+        console.error('加载榜单失败', e);
+      }
+    }
+
+    // 每 3 秒刷新一次
+    setInterval(loadLeaderboard, 3000);
+    loadLeaderboard(); // 立即加载
+  </script>
+</body>
+</html>
